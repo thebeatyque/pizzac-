@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pizza Rush 3D 🍕</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #ff9ff3 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        /* UI Layer */
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Top Bar */
+        #topBar {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 35px;
+            border-radius: 30px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            display: flex;
+            gap: 35px;
+            pointer-events: auto;
+            font-size: 22px;
+            font-weight: bold;
+            border: 4px solid #ff6b6b;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ff6b6b;
+        }
+
+        .stat-icon {
+            font-size: 26px;
+        }
+
+        /* Order Display */
+        #orderDisplay {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 40px;
+            border-radius: 25px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            pointer-events: auto;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b6b;
+            border: 4px solid #ff6b6b;
+            text-align: center;
+            min-width: 250px;
+        }
+
+        #customerRequest {
+            font-size: 28px;
+            margin-top: 10px;
+            color: #333;
+        }
+
+        /* Topping Buttons */
+        #toppingPanel {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            display: flex;
+            gap: 15px;
+            pointer-events: auto;
+            border: 4px solid #ff6b6b;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+        }
+
+        .topping-btn {
+            background: white;
+            border: 4px solid #ff6b6b;
+            border-radius: 20px;
+            padding: 15px 20px;
+            font-size: 36px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            min-width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .topping-btn span {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .topping-btn:active {
+            transform: scale(0.9);
+        }
+
+        .topping-btn.selected {
+            background: #ffeb3b;
+            border-color: #fdd835;
+            box-shadow: 0 0 20px rgba(253, 216, 53, 0.8);
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Action Buttons */
+        #actionButtons {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 20px 30px;
+            border-radius: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(238, 90, 111, 0.5);
+            transition: transform 0.2s;
+            border: 3px solid white;
+            min-width: 150px;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Notification */
+        #notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(76, 175, 80, 0.95);
+            color: white;
+            padding: 30px 50px;
+            border-radius: 25px;
+            font-size: 32px;
+            font-weight: bold;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            display: none;
+            pointer-events: none;
+            border: 5px solid white;
+            z-index: 200;
+        }
+
+        /* Start Screen */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #startScreen h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.3);
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #startScreen .tutorial {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 20px 0;
+            max-width: 500px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        #startBtn {
+            background: white;
+            color: #ff6b6b;
+            border: none;
+            padding: 25px 60px;
+            border-radius: 30px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+
+        #startBtn:active {
+            transform: scale(0.95);
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #gameOverScreen h2 {
+            font-size: 52px;
+            margin-bottom: 30px;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        #gameOverScreen p {
+            font-size: 28px;
+            margin: 15px 0;
+        }
+
+        #restartBtn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 25px 60px;
+            border-radius: 30px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(255, 107, 107, 0.6);
+            margin-top: 30px;
+            border: 4px solid white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #topBar {
+                font-size: 16px;
+                padding: 10px 20px;
+                gap: 15px;
+            }
+
+            #orderDisplay {
+                font-size: 18px;
+                padding: 15px 25px;
+            }
+
+            #customerRequest {
+                font-size: 22px;
+            }
+
+            .topping-btn {
+                font-size: 28px;
+                padding: 12px 15px;
+                min-width: 70px;
+            }
+
+            .action-btn {
+                padding: 15px 20px;
+                font-size: 16px;
+                min-width: 120px;
+            }
+
+            #startScreen h1 {
+                font-size: 40px;
+            }
+
+            #startScreen .tutorial {
+                font-size: 16px;
+                padding: 20px;
+            }
+
+            #notification {
+                font-size: 24px;
+                padding: 20px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="startScreen">
+        <h1>🍕 Pizza Rush 3D 🍕</h1>
+        <div class="tutorial">
+            <h3>📖 How to Play:</h3>
+            <p>
+                1️⃣ Customers will order pizzas<br>
+                2️⃣ Click the right toppings<br>
+                3️⃣ Press "Serve Pizza"<br>
+                4️⃣ Make customers happy! 😊<br><br>
+                <strong>Correct order = +10 points</strong><br>
+                <strong>Wrong order = -5 points</strong>
+            </p>
+        </div>
+        <button id="startBtn" onclick="startGame()">Start Game! 🎮</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen">
+        <h2>⏰ Time's Up! ⏰</h2>
+        <p id="finalScore">Your Score: 0</p>
+        <p id="pizzasMade">Pizzas Made: 0</p>
+        <p id="highScore">High Score: 0</p>
+        <button id="restartBtn" onclick="restartGame()">Play Again! 🔄</button>
+    </div>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI Layer -->
+    <div id="ui">
+        <!-- Top Bar -->
+        <div id="topBar">
+            <div class="stat">
+                <span class="stat-icon">⏱️</span>
+                <span id="timeDisplay">60</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">⭐</span>
+                <span id="scoreDisplay">0</span>
+            </div>
+        </div>
+
+        <!-- Order Display -->
+        <div id="orderDisplay">
+            <div>💬 Customer Order:</div>
+            <div id="customerRequest">Waiting...</div>
+        </div>
+
+        <!-- Topping Panel -->
+        <div id="toppingPanel">
+            <button class="topping-btn" onclick="selectTopping('cheese')">
+                🧀
+                <span>Cheese</span>
+            </button>
+            <button class="topping-btn" onclick="selectTopping('pepperoni')">
+                🍕
+                <span>Pepperoni</span>
+            </button>
+            <button class="topping-btn" onclick="selectTopping('mushroom')">
+                🍄
+                <span>Mushroom</span>
+            </button>
+        </div>
+
+        <!-- Notification -->
+        <div id="notification"></div>
+
+        <!-- Action Buttons -->
+        <div id="actionButtons">
+            <button class="action-btn" onclick="servePizza()">🍕 Serve Pizza</button>
+            <button class="action-btn" onclick="clearToppings()">🧹 Clear</button>
+        </div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Game Code -->
+    <script>
+        // Game State
+        const gameState = {
+            score: 0,
+            time: 60,
+            pizzasMade: 0,
+            playing: false,
+            currentOrder: null,
+            selectedToppings: [],
+            customerSpeed: 1,
+            customers: [],
+            doughReady: false,
+            toppingsAdded: false,
+            pizzaBaked: false
+        };
+
+        // Pizza Recipes
+        const pizzaTypes = {
+            cheese: {
+                name: 'Cheese Pizza',
+                emoji: '🧀🍕',
+                toppings: ['cheese'],
+                points: 10
+            },
+            pepperoni: {
+                name: 'Pepperoni Pizza',
+                emoji: '🍕',
+                toppings: ['cheese', 'pepperoni'],
+                points: 10
+            },
+            mushroom: {
+                name: 'Mushroom Pizza',
+                emoji: '🍄🍕',
+                toppings: ['cheese', 'mushroom'],
+                points: 10
+            }
+        };
+
+        // Three.js Variables
+        let scene, camera, renderer;
+        let pizzeria = {};
+        let currentCustomer = null;
+        let customerQueue = [];
+
+        // Initialize Scene
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xfff5e6);
+            scene.fog = new THREE.Fog(0xfff5e6, 15, 40);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 10);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            const canvas = document.getElementById('gameCanvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xfff5e6, 0.8);
+            mainLight.position.set(5, 10, 5);
+            mainLight.castShadow = true;
+            mainLight.shadow.camera.left = -15;
+            mainLight.shadow.camera.right = 15;
+            mainLight.shadow.camera.top = 15;
+            mainLight.shadow.camera.bottom = -15;
+            scene.add(mainLight);
+
+            // Point lights for warm atmosphere
+            const warmLight1 = new THREE.PointLight(0xffd700, 0.5, 20);
+            warmLight1.position.set(-5, 5, -3);
+            scene.add(warmLight1);
+
+            const warmLight2 = new THREE.PointLight(0xffa500, 0.5, 20);
+            warmLight2.position.set(5, 5, -3);
+            scene.add(warmLight2);
+
+            // Floor
+            const floorGeometry = new THREE.PlaneGeometry(30, 30);
+            const floorMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xd2691e,
+                roughness: 0.8
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Create Pizzeria
+            createPizzeria();
+        }
+
+        // Create Pizzeria
+        function createPizzeria() {
+            // Counter
+            const counter = new THREE.Mesh(
+                new THREE.BoxGeometry(8, 1, 3),
+                new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+            );
+            counter.position.set(0, 0.5, 0);
+            counter.castShadow = true;
+            counter.receiveShadow = true;
+            scene.add(counter);
+
+            // Counter Top (white marble-like)
+            const counterTop = new THREE.Mesh(
+                new THREE.BoxGeometry(7.8, 0.15, 2.8),
+                new THREE.MeshStandardMaterial({ color: 0xf5f5f5 })
+            );
+            counterTop.position.set(0, 1.075, 0);
+            counterTop.receiveShadow = true;
+            scene.add(counterTop);
+            pizzeria.counterTop = counterTop;
+
+            // Pizza Base (dough)
+            const pizzaBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.8, 0.8, 0.1, 32),
+                new THREE.MeshStandardMaterial({ color: 0xf4e4c1 })
+            );
+            pizzaBase.position.set(0, 1.15, 0);
+            pizzaBase.rotation.x = Math.PI / 2;
+            pizzaBase.castShadow = true;
+            scene.add(pizzaBase);
+            pizzeria.pizzaBase = pizzaBase;
+
+            // Back Wall
+            const backWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(14, 8),
+                new THREE.MeshStandardMaterial({ 
+                    color: 0xff6b6b,
+                    side: THREE.DoubleSide
+                })
+            );
+            backWall.position.set(0, 4, -5);
+            scene.add(backWall);
+
+            // Sign
+            const signGroup = new THREE.Group();
+            const signBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(4, 1, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0xffffff })
+            );
+            signGroup.add(signBoard);
+            signGroup.position.set(0, 6, -4.9);
+            scene.add(signGroup);
+
+            // Side Walls
+            const sideWallLeft = new THREE.Mesh(
+                new THREE.PlaneGeometry(12, 8),
+                new THREE.MeshStandardMaterial({ 
+                    color: 0xfeca57,
+                    side: THREE.DoubleSide
+                })
+            );
+            sideWallLeft.rotation.y = Math.PI / 2;
+            sideWallLeft.position.set(-7, 4, 1);
+            scene.add(sideWallLeft);
+
+            const sideWallRight = sideWallLeft.clone();
+            sideWallRight.position.x = 7;
+            scene.add(sideWallRight);
+
+            // Pizza Oven
+            const oven = new THREE.Group();
+            const ovenBody = new THREE.Mesh(
+                new THREE.BoxGeometry(2.5, 2, 2),
+                new THREE.MeshStandardMaterial({ color: 0x34495e })
+            );
+            ovenBody.position.y = 1;
+            ovenBody.castShadow = true;
+            oven.add(ovenBody);
+
+            const ovenDoor = new THREE.Mesh(
+                new THREE.BoxGeometry(2, 1.5, 0.3),
+                new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
+            );
+            ovenDoor.position.set(0, 1, 1.15);
+            oven.add(ovenDoor);
+
+            // Oven window (orange glow)
+            const ovenWindow = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 1, 0.1),
+                new THREE.MeshStandardMaterial({ 
+                    color: 0xff6600,
+                    emissive: 0xff6600,
+                    emissiveIntensity: 0.5
+                })
+            );
+            ovenWindow.position.set(0, 1, 1.3);
+            oven.add(ovenWindow);
+
+            oven.position.set(-5, 0, -2);
+            scene.add(oven);
+
+            // Shelves
+            for (let i = 0; i < 3; i++) {
+                const shelf = new THREE.Mesh(
+                    new THREE.BoxGeometry(3, 0.2, 0.6),
+                    new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+                );
+                shelf.position.set(5, 1.5 + i * 1, -2);
+                shelf.castShadow = true;
+                scene.add(shelf);
+            }
+
+            // Decorative elements on shelves
+            for (let i = 0; i < 3; i++) {
+                const plate = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff })
+                );
+                plate.position.set(5, 1.6 + i * 1, -1.8);
+                plate.rotation.x = Math.PI / 2;
+                scene.add(plate);
+            }
+        }
+
+        // Create Customer
+        function createCustomer(x, z, color) {
+            const customer = new THREE.Group();
+            
+            // Body
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.3, 0.35, 1.2, 8),
+                new THREE.MeshStandardMaterial({ color: color })
+            );
+            body.position.y = 0.6;
+            body.castShadow = true;
+            customer.add(body);
+
+            // Head
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.3, 8, 8),
+                new THREE.MeshStandardMaterial({ color: 0xffdbac })
+            );
+            head.position.y = 1.5;
+            head.castShadow = true;
+            customer.add(head);
+
+            // Arms
+            const armLeft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8),
+                new THREE.MeshStandardMaterial({ color: color })
+            );
+            armLeft.position.set(-0.4, 0.8, 0);
+            customer.add(armLeft);
+
+            const armRight = armLeft.clone();
+            armRight.position.x = 0.4;
+            customer.add(armRight);
+
+            customer.position.set(x, 0, z);
+            customer.userData = { 
+                targetZ: z,
+                walking: false,
+                color: color
+            };
+            
+            scene.add(customer);
+            return customer;
+        }
+
+        // Generate New Order
+        function generateOrder() {
+            const types = Object.keys(pizzaTypes);
+            const randomType = types[Math.floor(Math.random() * types.length)];
+            gameState.currentOrder = randomType;
+            
+            const pizza = pizzaTypes[randomType];
+            document.getElementById('customerRequest').textContent = `${pizza.emoji} ${pizza.name}`;
+
+            // Create customer if needed
+            if (!currentCustomer && customerQueue.length === 0) {
+                const colors = [0x3498db, 0xe74c3c, 0x2ecc71, 0xf39c12, 0x9b59b6];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                currentCustomer = createCustomer(0, 8, randomColor);
+                currentCustomer.userData.walking = true;
+                currentCustomer.userData.targetZ = 3;
+            }
+        }
+
+        // Select Topping
+        function selectTopping(topping) {
+            if (!gameState.playing) return;
+
+            // Sound effect placeholder: "click" sound
+            
+            const index = gameState.selectedToppings.indexOf(topping);
+            if (index > -1) {
+                gameState.selectedToppings.splice(index, 1);
+            } else {
+                gameState.selectedToppings.push(topping);
+            }
+
+            // Update button visuals
+            const buttons = document.querySelectorAll('.topping-btn');
+            buttons.forEach(btn => {
+                const toppingName = btn.onclick.toString().match(/'([^']+)'/)[1];
+                if (gameState.selectedToppings.includes(toppingName)) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+
+            updatePizzaVisual();
+        }
+
+        // Update Pizza Visual
+        function updatePizzaVisual() {
+            // Remove old toppings
+            const oldToppings = scene.children.filter(child => child.userData.isTopping);
+            oldToppings.forEach(topping => scene.remove(topping));
+
+            // Add cheese if selected
+            if (gameState.selectedToppings.includes('cheese')) {
+                const cheese = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.75, 0.75, 0.08, 32),
+                    new THREE.MeshStandardMaterial({ color: 0xffd700 })
+                );
+                cheese.position.set(0, 1.2, 0);
+                cheese.rotation.x = Math.PI / 2;
+                cheese.userData.isTopping = true;
+                scene.add(cheese);
+            }
+
+            // Add pepperoni if selected
+            if (gameState.selectedToppings.includes('pepperoni')) {
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2;
+                    const pepperoni = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xc0392b })
+                    );
+                    pepperoni.position.set(
+                        Math.cos(angle) * 0.4,
+                        1.25,
+                        Math.sin(angle) * 0.4
+                    );
+                    pepperoni.rotation.x = Math.PI / 2;
+                    pepperoni.userData.isTopping = true;
+                    scene.add(pepperoni);
+                }
+            }
+
+            // Add mushrooms if selected
+            if (gameState.selectedToppings.includes('mushroom')) {
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i / 5) * Math.PI * 2;
+                    const mushroom = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.12, 8, 8),
+                        new THREE.MeshStandardMaterial({ color: 0xd4a574 })
+                    );
+                    mushroom.position.set(
+                        Math.cos(angle) * 0.35,
+                        1.28,
+                        Math.sin(angle) * 0.35
+                    );
+                    mushroom.userData.isTopping = true;
+                    scene.add(mushroom);
+                }
+            }
+        }
+
+        // Serve Pizza
+        function servePizza() {
+            if (!gameState.playing || !gameState.currentOrder) {
+                showNotification('❌ No order!', 'error');
+                return;
+            }
+
+            const order = pizzaTypes[gameState.currentOrder];
+            const correct = arraysEqual(
+                gameState.selectedToppings.sort(),
+                order.toppings.sort()
+            );
+
+            if (correct) {
+                // Sound effect placeholder: happy customer sound
+                gameState.score += order.points;
+                gameState.pizzasMade++;
+                showNotification('✅ Perfect! +10', 'success');
+                
+                // Happy customer animation
+                if (currentCustomer) {
+                    animateHappyCustomer(currentCustomer);
+                }
+
+                // Speed up game slightly
+                if (gameState.pizzasMade % 5 === 0) {
+                    gameState.customerSpeed *= 1.1;
+                }
+            } else {
+                // Sound effect placeholder: "oops" sound
+                gameState.score = Math.max(0, gameState.score - 5);
+                showNotification('❌ Oops! -5', 'error');
+                
+                // Sad customer animation
+                if (currentCustomer) {
+                    animateSadCustomer(currentCustomer);
+                }
+            }
+
+            updateUI();
+            clearToppings();
+            
+            setTimeout(() => {
+                removeCurrentCustomer();
+                generateOrder();
+            }, 1500);
+        }
+
+        // Animate Happy Customer
+        function animateHappyCustomer(customer) {
+            const startY = customer.position.y;
+            let jumpTime = 0;
+            const jumpInterval = setInterval(() => {
+                jumpTime += 0.05;
+                customer.position.y = startY + Math.abs(Math.sin(jumpTime * 10)) * 0.3;
+                
+                if (jumpTime > 0.5) {
+                    clearInterval(jumpInterval);
+                    customer.position.y = startY;
+                }
+            }, 50);
+        }
+
+        // Animate Sad Customer
+        function animateSadCustomer(customer) {
+            const originalRotation = customer.rotation.z;
+            let shakeTime = 0;
+            const shakeInterval = setInterval(() => {
+                shakeTime += 0.1;
+                customer.rotation.z = originalRotation + Math.sin(shakeTime * 20) * 0.1;
+                
+                if (shakeTime > 0.5) {
+                    clearInterval(shakeInterval);
+                    customer.rotation.z = originalRotation;
+                }
+            }, 50);
+        }
+
+        // Remove Current Customer
+        function removeCurrentCustomer() {
+            if (currentCustomer) {
+                currentCustomer.userData.walking = true;
+                currentCustomer.userData.targetZ = 10;
+                
+                setTimeout(() => {
+                    scene.remove(currentCustomer);
+                    currentCustomer = null;
+                }, 1000);
+            }
+        }
+
+        // Clear Toppings
+        function clearToppings() {
+            gameState.selectedToppings = [];
+            const buttons = document.querySelectorAll('.topping-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            updatePizzaVisual();
+            showNotification('🧹 Cleared!', 'info');
+        }
+
+        // Array Comparison
+        function arraysEqual(a, b) {
+            return a.length === b.length && a.every((val, index) => val === b[index]);
+        }
+
+        // Show Notification
+        function showNotification(message, type = 'info') {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            
+            if (type === 'success') {
+                notif.style.background = 'rgba(76, 175, 80, 0.95)';
+            } else if (type === 'error') {
+                notif.style.background = 'rgba(244, 67, 54, 0.95)';
+            } else {
+                notif.style.background = 'rgba(33, 150, 243, 0.95)';
+            }
+            
+            notif.style.display = 'block';
+            setTimeout(() => {
+                notif.style.display = 'none';
+            }, 1200);
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('scoreDisplay').textContent = gameState.score;
+            document.getElementById('timeDisplay').textContent = Math.max(0, Math.floor(gameState.time));
+        }
+
+        // Update Timer
+        function updateTimer(delta) {
+            if (gameState.playing) {
+                gameState.time -= delta;
+                updateUI();
+
+                if (gameState.time <= 0) {
+                    endGame();
+                }
+            }
+        }
+
+        // Update Customers
+        function updateCustomers(delta) {
+            if (currentCustomer && currentCustomer.userData.walking) {
+                const targetZ = currentCustomer.userData.targetZ;
+                const currentZ = currentCustomer.position.z;
+                const direction = targetZ > currentZ ? 1 : -1;
+                const speed = 2 * delta * gameState.customerSpeed;
+
+                if (Math.abs(targetZ - currentZ) > 0.1) {
+                    currentCustomer.position.z += direction * speed;
+                    
+                    // Walking animation
+                    currentCustomer.rotation.x = Math.sin(Date.now() * 0.01) * 0.05;
+                } else {
+                    currentCustomer.userData.walking = false;
+                    currentCustomer.rotation.x = 0;
+                }
+            }
+        }
+
+        // Start Game
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameState.playing = true;
+            gameState.score = 0;
+            gameState.time = 60;
+            gameState.pizzasMade = 0;
+            gameState.selectedToppings = [];
+            gameState.customerSpeed = 1;
+            
+            updateUI();
+            clearToppings();
+            generateOrder();
+        }
+
+        // End Game
+        function endGame() {
+            gameState.playing = false;
+            
+            document.getElementById('finalScore').textContent = `Your Score: ${gameState.score}`;
+            document.getElementById('pizzasMade').textContent = `Pizzas Made: ${gameState.pizzasMade}`;
+            
+            // High Score
+            const highScore = localStorage.getItem('pizzaRushHighScore') || 0;
+            if (gameState.score > highScore) {
+                localStorage.setItem('pizzaRushHighScore', gameState.score);
+                document.getElementById('highScore').textContent = `🎉 New High Score: ${gameState.score}! 🎉`;
+            } else {
+                document.getElementById('highScore').textContent = `High Score: ${highScore}`;
+            }
+            
+            document.getElementById('gameOverScreen').style.display = 'flex';
+
+            // Remove all customers
+            if (currentCustomer) {
+                scene.remove(currentCustomer);
+                currentCustomer = null;
+            }
+        }
+
+        // Restart Game
+        function restartGame() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            
+            // Clear pizza toppings
+            const oldToppings = scene.children.filter(child => child.userData.isTopping);
+            oldToppings.forEach(topping => scene.remove(topping));
+            
+            startGame();
+        }
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+
+            if (gameState.playing) {
+                updateTimer(delta);
+                updateCustomers(delta);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Window Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // On Load
+        window.addEventListener('load', () => {
+            initScene();
+            animate();
+        });
+
+        // Global Functions
+        window.startGame = startGame;
+        window.restartGame = restartGame;
+        window.selectTopping = selectTopping;
+        window.servePizza = servePizza;
+        window.clearToppings = clearToppings;
+    </script>
+</body>
+</html>
+
+<!-- 
+🍕 Pizza Rush 3D 🍕
+Made with Three.js
+
+POLYHAVEN ASSET REFERENCES (for enhanced version):
+- Kitchen Counter: https://polyhaven.com/a/kitchen_counter
+- Pizza Oven: https://polyhaven.com/a/pizza_oven
+- Wooden Table: https://polyhaven.com/a/wooden_table_01
+- Kitchen Props: https://polyhaven.com/a/kitchen_props
+
+SOUND REFERENCES (free sources):
+- Click Sound: https://freesound.org/
+- Happy Customer: https://freesound.org/
+- Oven Ding: https://freesound.org/
+- Background Music: https://freemusicarchive.org/
+
+This game uses simple geometric shapes for quick loading.
+For enhanced graphics, import actual 3D models from Polyhaven.
+-->
